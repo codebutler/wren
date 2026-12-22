@@ -34,6 +34,10 @@
   `Fn(…)` as `Fn`, `A or B`); an annotation with a literal, `Any`, or a name
   that is not a class in scope is not, and nor are block parameters. Off, an
   annotated program still compiles to exactly the unannotated one.
+- A checked annotation asks its class: `A.admits(value)`, a new `Class`
+  method that is `value is A` unless the class defines `static admits(_)`.
+  A class that stands for a map with known keys can admit a map. A value's
+  own `is(_)` no longer decides.
 - Add a debugger line hook, `wrenSetLineHook`. It is called before the first
   instruction of each new line. The interpreter loop is now compiled twice
   (`wren_interpreter.inc`): without a hook the plain loop runs exactly as

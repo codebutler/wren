@@ -278,7 +278,9 @@ typedef struct
   // checked shallowly: `List(of Item)` is `is List`), a function type (`is
   // Fn`), and `or` of those. An annotation with anything else in it (a
   // literal, `Any`, a name that is not a class in scope where the method is
-  // compiled) is not checked. Block parameters are not checked.
+  // compiled) is not checked. Block parameters are not checked. A test asks
+  // the class, `A.admits(value)`: `value is A` unless the class defines
+  // `static admits(_)` to admit more.
   //
   // Defaults to false, which compiles an annotated program to exactly what
   // it compiles to without its annotations.

@@ -364,6 +364,34 @@ checked.call([
 // expect: TypeError: expected Num from count, got String
 // expect: error: TypeError: expected String from none, got Null
 
+// A class decides what its annotation admits: `static admits(value)`, which
+// is `value is A` unless the class defines it.
+checked.call([
+  "class Group {",
+  "  static admits(value) { value is Group || value is Map }",
+  "  construct new() {}",
+  "}",
+  "class Shelf {",
+  "  static make(label) as Group { {\"label\": label} }",
+  "  static real() as Group { Group.new() }",
+  "  static put(g as Group or String) { g }",
+  "  static plain(c as Shelf) { c }",
+  "}",
+  "System.print(Shelf.make(\"Feeds\")[\"label\"])",
+  "System.print(Shelf.real() is Group)",
+  "System.print(Shelf.put({}))",
+  "System.print(Shelf.put(\"two\"))",
+  "System.print(Shelf.admits(Shelf))",
+  "System.print(Fiber.new { Shelf.plain({}) }.try())",
+  "Shelf.put(3)"
+]) // expect: Feeds
+// expect: true
+// expect: {}
+// expect: two
+// expect: false
+// expect: TypeError: expected Shelf for 'c', got Map
+// expect: error: TypeError: expected Group or String for 'g', got Num
+
 // Not checked: a literal, Any, a record, a type parameter, a refinement the
 // VM does not know, a class declared further down, a block's parameter.
 checked.call([

@@ -2540,11 +2540,13 @@ static void loadCoreVariable(Compiler* compiler, const char* name)
   emitShortArg(compiler, CODE_LOAD_MODULE_VAR, symbol);
 }
 
-// Emits a test that the value in local [slot] is one of [check]'s classes,
-// aborting the fiber with "TypeError: expected <annotation> <where>, got
-// <its class>" when it is not. Emits nothing when one of the classes is not
-// in scope here (a record's name, a type parameter, a class declared further
-// down the module): only what the compiler can see is checked.
+// Emits a test that one of [check]'s classes admits the value in local
+// [slot] (`A.admits(value)`, which is `value is A` unless the class defines
+// `static admits(_)`), aborting the fiber with "TypeError: expected
+// <annotation> <where>, got <its class>" when none does. Emits nothing when
+// one of the classes is not in scope here (a record's name, a type
+// parameter, a class declared further down the module): only what the
+// compiler can see is checked.
 static void emitTypeCheck(Compiler* compiler, int slot, TypeCheck* check,
                           const char* where)
 {
@@ -2558,13 +2560,13 @@ static void emitTypeCheck(Compiler* compiler, int slot, TypeCheck* check,
     if (classes[i].index == -1) return;
   }
 
-  // value is A || value is B || ...
+  // A.admits(value) || B.admits(value) || ...
   int exits[MAX_TYPE_CHECK];
   for (int i = 0; i < check->count; i++)
   {
-    loadLocal(compiler, slot);
     loadVariable(compiler, classes[i]);
-    callMethod(compiler, 1, "is(_)", 5);
+    loadLocal(compiler, slot);
+    callMethod(compiler, 1, "admits(_)", 9);
     if (i < check->count - 1) exits[i] = emitJump(compiler, CODE_OR);
   }
   for (int i = 0; i < check->count - 1; i++) patchJump(compiler, exits[i]);

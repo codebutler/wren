@@ -915,6 +915,24 @@ DEF_PRIMITIVE(object_bangeq)
   RETURN_BOOL(!wrenValuesEqual(args[0], args[1]));
 }
 
+// Whether [value] is an instance of [baseClassObj] or of one of its
+// subclasses.
+static bool isInstanceOf(WrenVM* vm, Value value, ObjClass* baseClassObj)
+{
+  ObjClass *classObj = wrenGetClass(vm, value);
+
+  // Walk the superclass chain looking for the class.
+  do
+  {
+    if (baseClassObj == classObj) return true;
+
+    classObj = classObj->superclass;
+  }
+  while (classObj != NULL);
+
+  return false;
+}
+
 DEF_PRIMITIVE(object_is)
 {
   if (!IS_CLASS(args[1]))
@@ -922,19 +940,14 @@ DEF_PRIMITIVE(object_is)
     RETURN_ERROR("Right operand must be a class.");
   }
 
-  ObjClass *classObj = wrenGetClass(vm, args[0]);
-  ObjClass *baseClassObj = AS_CLASS(args[1]);
+  RETURN_BOOL(isInstanceOf(vm, args[0], AS_CLASS(args[1])));
+}
 
-  // Walk the superclass chain looking for the class.
-  do
-  {
-    if (baseClassObj == classObj) RETURN_BOOL(true);
-
-    classObj = classObj->superclass;
-  }
-  while (classObj != NULL);
-
-  RETURN_BOOL(false);
+// What an annotation naming the class admits: by default, `value is this`. A
+// class can define `static admits(value)` to admit more.
+DEF_PRIMITIVE(class_admits)
+{
+  RETURN_BOOL(isInstanceOf(vm, args[1], AS_CLASS(args[0])));
 }
 
 DEF_PRIMITIVE(object_toString)
@@ -1310,6 +1323,7 @@ void wrenInitializeCore(WrenVM* vm)
   PRIMITIVE(vm->classClass, "supertype", class_supertype);
   PRIMITIVE(vm->classClass, "toString", class_toString);
   PRIMITIVE(vm->classClass, "attributes", class_attributes);
+  PRIMITIVE(vm->classClass, "admits(_)", class_admits);
 
   // Finally, we can define Object's metaclass which is a subclass of Class.
   ObjClass* objectMetaclass = defineClass(vm, coreModule, "Object metaclass");
