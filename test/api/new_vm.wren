@@ -33,6 +33,15 @@ System.write(a.methods[\"draw()\"][\"doc\"][\"summary\"])
 System.write(a.methods[\"static make()\"][\"group\"][\"b\"])
 ")) // expect: [Ada][red, blue][3][null][null][draws][2]
 
+// An import that repeats an earlier one's module holds its own copy of the
+// module's name until the last variable is read: freed early, a name already
+// imported from there reads as a clash ("Module variable is already defined").
+System.print(VM.gcEveryAllocation("
+import \"random\" for Random, Random as First, Random as Second
+import \"random\" for Random, Random as First, Random as Second
+System.write(Random == First && First == Second)
+")) // expect: true
+
 // wrenSetRandomSeed makes unseeded Randoms deterministic: the same seed draws
 // the same numbers, a different seed different ones, two unseeded Randoms in
 // one program differ, the first matches Random.new(seed), and a Random given

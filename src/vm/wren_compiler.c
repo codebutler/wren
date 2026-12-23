@@ -4319,6 +4319,10 @@ static void import(Compiler* compiler)
   ignoreNewlines(compiler);
   consume(compiler, TOKEN_STRING, "Expect a string after 'import'.");
   Value moduleName = compiler->parser->previous.value;
+  // The function's constants may already hold an equal string, and keep that
+  // one, while the parser moves past this token: nothing else keeps this
+  // string alive until the last variable is read.
+  wrenPushRoot(compiler->parser->vm, AS_OBJ(moduleName));
   int moduleConstant = addConstant(compiler, moduleName);
 
   // Load the module.
@@ -4328,7 +4332,11 @@ static void import(Compiler* compiler)
   emitOp(compiler, CODE_POP);
   
   // The for clause is optional.
-  if (!match(compiler, TOKEN_FOR)) return;
+  if (!match(compiler, TOKEN_FOR))
+  {
+    wrenPopRoot(compiler->parser->vm);
+    return;
+  }
 
   // Compile the comma-separated list of variables to import.
   do
@@ -4383,6 +4391,7 @@ static void import(Compiler* compiler)
     // Store the result in the variable here.
     defineVariable(compiler, slot);
   } while (match(compiler, TOKEN_COMMA));
+  wrenPopRoot(compiler->parser->vm);
 }
 
 // Compiles a "var" variable definition statement.
