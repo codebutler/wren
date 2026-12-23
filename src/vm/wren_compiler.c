@@ -4318,7 +4318,10 @@ static void import(Compiler* compiler)
 {
   ignoreNewlines(compiler);
   consume(compiler, TOKEN_STRING, "Expect a string after 'import'.");
-  Value moduleName = compiler->parser->previous.value;
+  // Anything but a string there has no name to read, and is an error by now.
+  Value moduleName = compiler->parser->previous.type == TOKEN_STRING
+      ? compiler->parser->previous.value
+      : wrenNewStringLength(compiler->parser->vm, "", 0);
   // The function's constants may already hold an equal string, and keep that
   // one, while the parser moves past this token: nothing else keeps this
   // string alive until the last variable is read.
